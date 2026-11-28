@@ -7,6 +7,10 @@ on:
         type: choice
         options: [all, fx, us, tw]
         default: all
+      ticker:
+        description: Optional public stock symbol
+        type: string
+        default: ""
   schedule:
     - cron: '0 0,10 * * *'
 permissions:
@@ -39,6 +43,7 @@ jobs:
       - run: pip install requests beautifulsoup4 yfinance
       - run: python -u scripts/update_market.py us
         env:
+          REQUEST_TICKER: ${{ inputs.ticker }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
   tw:
