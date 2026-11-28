@@ -33,6 +33,8 @@ def tw():
 def us():
  import yfinance as yf
  tickers=set()
+ requested=os.environ.get("REQUEST_TICKER", "").strip().upper()
+ if requested and re.fullmatch(r"[A-Z0-9.-]{1,20}",requested):tickers.add(requested)
  for table in ['transactions','opening_holdings','targets']:
   offset=0
   while True:
@@ -87,7 +89,15 @@ def catalog():
    parts=cells[0].get_text(strip=True).split(maxsplit=1)
    if len(parts)==2:out[parts[0]]=parts[1]
  if len(out)<500:raise ValueError('catalog incomplete')
- with open('stock-catalog.json','w',encoding='utf8') as f:json.dump({'TW':out},f,ensure_ascii=False)
+ us_names={}
+ for file in ('nasdaqlisted.txt','otherlisted.txt'):
+  import csv,io
+  for row in csv.DictReader(io.StringIO(fetch('https://www.nasdaqtrader.com/dynamic/SymDir/'+file).text),delimiter='|'):
+   ticker=row.get('Symbol') or row.get('ACT Symbol') or ''
+   name=row.get('Security Name') or ''
+   if re.fullmatch(r'[A-Z0-9.-]{1,20}',ticker) and name and row.get('Test Issue')=='N':us_names[ticker]=name
+ if len(us_names)<1000:raise ValueError('US catalog incomplete')
+ with open('stock-catalog.json','w',encoding='utf8') as f:json.dump({'TW':out,'US':us_names},f,ensure_ascii=False)
 if __name__=='__main__':
  import argparse
  parser=argparse.ArgumentParser();parser.add_argument('task',choices=['tw','us','fx','catalog']);args=parser.parse_args()
